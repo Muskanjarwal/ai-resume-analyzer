@@ -138,3 +138,23 @@ def test_usage_limits():
 def test_api_returns_429_when_limit_is_reached(client, monkeypatch):
     monkeypatch.setattr(main, "usage", UsageLimit(per_visitor_hour=0))
     assert post(client, make_pdf(["Java"])).status_code == 429
+
+
+def test_backup_model_is_used_when_the_first_fails(monkeypatch):
+    tried = []
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            self.interactions = self
+
+        def create(self, model, **kwargs):
+            tried.append(model)
+            if model == "busy-model":
+                raise RuntimeError("503")
+            return type("R", (), {"output_text": analysis().model_dump_json()})
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    monkeypatch.setenv("GEMINI_MODEL", "busy-model")
+    monkeypatch.setattr(llm.genai, "Client", FakeClient)
+    llm.analyze("Java", JOB)
+    assert tried == ["busy-model", llm.BACKUP_MODEL]
