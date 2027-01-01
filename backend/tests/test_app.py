@@ -55,6 +55,10 @@ def test_evidence_matches_whole_words_only():
     assert not evidence_in_resume("Java", "JavaScript developer")
     assert evidence_in_resume("spring   boot", "Used Spring\nBoot daily")
     assert evidence_in_resume("C#", "Languages: C#, SQL")
+    assert evidence_in_resume("C++", "Languages: C++, SQL")
+    assert evidence_in_resume("C", "Languages: C/C++")
+    assert evidence_in_resume("Java", "Java+Spring")
+    assert not evidence_in_resume("C", "Languages: C++, C#")
     assert evidence_in_resume("workflow", "Designed a work\ufb02ow")
 
 

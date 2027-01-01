@@ -14,11 +14,11 @@ def _normalise(text: str) -> str:
 
 
 def evidence_in_resume(evidence: str, resume_text: str) -> bool:
-    """True if the quote is in the resume as whole words, so "Java" does not match "JavaScript"."""
+    """True if the quote is in the resume as whole words, so "Java" does not match "JavaScript" or "C" match "C++"."""
     quote = _normalise(evidence)
     if not quote:
         return False
-    return re.search(rf"(?<!\w){re.escape(quote)}(?!\w)", _normalise(resume_text)) is not None
+    return re.search(rf"(?<!\w){re.escape(quote)}(?![\w#]|\+\+)", _normalise(resume_text)) is not None
 
 
 def _check(skill: SkillCheck, resume_text: str) -> SkillResult:
