@@ -26,10 +26,10 @@ test("shows the score and grouped skills", async () => {
   const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body)));
   vi.stubGlobal("fetch", fetchMock);
   fillForm();
-  fireEvent.click(screen.getByRole("button"));
+  fireEvent.click(screen.getByRole("button", { name: "Analyze resume" }));
   expect(await screen.findByText("50%")).toBeTruthy();
-  expect(screen.getByText("Matched skills (1)")).toBeTruthy();
-  expect(screen.getByText("Missing skills (1)")).toBeTruthy();
+  expect(screen.getByText("1 matched")).toBeTruthy();
+  expect(screen.getByText("1 missing")).toBeTruthy();
   expect(fetchMock.mock.calls[0][1].body.get("job_description")).toBe(JOB);
 });
 
@@ -37,12 +37,22 @@ test("shows the server's error message", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
     new Response(JSON.stringify({ detail: "No text found." }), { status: 422 })));
   fillForm();
-  fireEvent.click(screen.getByRole("button"));
+  fireEvent.click(screen.getByRole("button", { name: "Analyze resume" }));
   expect((await screen.findByRole("alert")).textContent).toBe("No text found.");
 });
 
 test("rejects files that are not PDFs", () => {
   fillForm("resume.docx");
   expect(screen.getByRole("alert").textContent).toBe("Please choose a PDF file.");
-  expect((screen.getByRole("button") as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "Analyze resume" }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+test("the sample report is clearly labelled and needs no server", () => {
+  const fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "View a sample report" }));
+  expect(screen.getByText(/made-up candidate/)).toBeTruthy();
+  expect(screen.getByText("73%")).toBeTruthy();
+  expect(fetchMock).not.toHaveBeenCalled();
 });

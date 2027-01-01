@@ -158,3 +158,10 @@ def test_backup_model_is_used_when_the_first_fails(monkeypatch):
     monkeypatch.setattr(llm.genai, "Client", FakeClient)
     llm.analyze("Java", JOB)
     assert tried == ["busy-model", llm.BACKUP_MODEL]
+
+
+def test_only_the_website_may_call_from_a_browser(client):
+    def allowed(origin):
+        return client.get("/api/health", headers={"origin": origin}).headers.get("access-control-allow-origin")
+    assert allowed("https://muskanjarwal.github.io") == "https://muskanjarwal.github.io"
+    assert allowed("https://example.com") is None

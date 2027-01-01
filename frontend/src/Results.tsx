@@ -1,62 +1,93 @@
 import type { Analysis, Skill } from "./api";
 
-const GROUPS: { status: Skill["status"]; title: string; note?: string }[] = [
-  { status: "matched", title: "Matched skills" },
-  { status: "missing", title: "Missing skills" },
-  {
-    status: "unverified",
-    title: "Could not verify",
-    note: "The AI quoted text that is not in the resume, so these do not count towards the score.",
-  },
+const STATUSES: { status: Skill["status"]; label: string }[] = [
+  { status: "matched", label: "matched" },
+  { status: "missing", label: "missing" },
+  { status: "unverified", label: "not verified" },
 ];
+
+const NO_QUOTE = "Nothing in the resume shows this.";
+const CIRCUMFERENCE = 2 * Math.PI * 52;
+
+function Score({ value }: { value: number }) {
+  return (
+    <div className="ring">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="52" />
+        <circle
+          cx="60" cy="60" r="52" className="value"
+          strokeDasharray={`${(value / 100) * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+        />
+      </svg>
+      <p><b>{value}%</b>match</p>
+    </div>
+  );
+}
 
 function List({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <section>
-      <h2>{title}</h2>
+      <h3>{title}</h3>
       <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul>
     </section>
   );
 }
 
-export default function Results({ result }: { result: Analysis }) {
+export default function Results({ result, sample }: { result: Analysis; sample: boolean }) {
+  const groups = STATUSES.map((group) => ({
+    ...group,
+    skills: result.skills.filter((s) => s.status === group.status),
+  })).filter((group) => group.skills.length > 0);
+
   return (
-    <div className="results" aria-live="polite">
-      <section className="score">
+    <article className="report">
+      {sample && <p className="sample">Sample report for a made-up candidate</p>}
+
+      <div className="top">
+        <Score value={result.score} />
         <div>
-          <b>{result.score}%</b>
-          <span>match</span>
-        </div>
-        <div>
-          <progress max={100} value={result.score} aria-label="Match score" />
+          <h2>Match report</h2>
           <p>{result.summary}</p>
-          <small>Matched skills ÷ all skills in the job. Must-have skills count double.</small>
+          <p className="counts">
+            {groups.map(({ status, label, skills }) => (
+              <span key={status} className={status}>{skills.length} {label}</span>
+            ))}
+          </p>
         </div>
-      </section>
+      </div>
 
-      {GROUPS.map(({ status, title, note }) => {
-        const skills = result.skills.filter((s) => s.status === status);
-        if (skills.length === 0) return null;
-        return (
-          <section key={status} className={status}>
-            <h2>{title} ({skills.length})</h2>
-            {note && <p>{note}</p>}
-            <ul className="skills">
-              {skills.map((s) => (
-                <li key={s.skill}>
-                  <strong>{s.skill}</strong>
-                  <em>{s.importance === "must" ? "Must have" : "Nice to have"}</em>
-                  {s.evidence && <q>{s.evidence}</q>}
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      <ul className="skills">
+        {groups.flatMap(({ status, skills }) =>
+          skills.map((s) => (
+            <li key={s.skill} className={status}>
+              <div>
+                <strong>{s.skill}</strong>
+                <span>{s.importance === "must" ? "Must have" : "Nice to have"}</span>
+              </div>
+              <div>
+                {status === "matched" && <q>{s.evidence}</q>}
+                {status === "missing" && NO_QUOTE}
+                {status === "unverified" && (
+                  <>
+                    <s>{s.evidence}</s>
+                    <small>The AI quoted this, but it is not in the resume. Not counted.</small>
+                  </>
+                )}
+              </div>
+            </li>
+          )),
+        )}
+      </ul>
 
-      <List title="Strengths" items={result.strengths} />
-      <List title="How to improve" items={result.suggestions} />
-    </div>
+      <div className="advice">
+        <List title="Strengths" items={result.strengths} />
+        <List title="How to improve" items={result.suggestions} />
+      </div>
+
+      <p className="method">
+        The score is matched skills divided by all skills in the job. Must-have skills count double.
+      </p>
+    </article>
   );
 }

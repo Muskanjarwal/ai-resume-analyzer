@@ -5,6 +5,7 @@ from typing import Annotated, Callable
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 import llm
@@ -16,6 +17,12 @@ from scoring import build_result
 load_dotenv()
 logger = logging.getLogger("resume-analyzer")
 app = FastAPI(title="AI Resume Analyzer")
+# The website is on GitHub Pages, so the browser needs permission to call this server.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://muskanjarwal.github.io"],
+    allow_methods=["POST"],
+)
 
 MAX_BYTES = 5 * 1024 * 1024
 usage = UsageLimit()
