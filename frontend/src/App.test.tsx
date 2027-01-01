@@ -53,6 +53,6 @@ test("the sample report is clearly labelled and needs no server", () => {
   render(<App />);
   fireEvent.click(screen.getByRole("button", { name: "View a sample report" }));
   expect(screen.getByText(/made-up candidate/)).toBeTruthy();
-  expect(screen.getByText("73%")).toBeTruthy();
+  expect(screen.getByText("73%", { selector: ".ring b" })).toBeTruthy();
   expect(fetchMock).not.toHaveBeenCalled();
 });

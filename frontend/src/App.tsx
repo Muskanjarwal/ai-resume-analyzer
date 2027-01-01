@@ -1,11 +1,25 @@
-import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type FormEvent, type PointerEvent } from "react";
 import { analyzeResume, type Analysis } from "./api";
 import Results from "./Results";
+import Scene from "./Scene";
 import { SAMPLE } from "./sample";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const MIN_JOB_LENGTH = 30;
-const REPO = "https://github.com/Muskanjarwal/ai-resume-analyzer";
+
+function tiltScene(event: PointerEvent<HTMLElement>) {
+  if (event.pointerType !== "mouse") return;
+  const box = event.currentTarget.getBoundingClientRect();
+  const x = (event.clientX - box.left) / box.width - 0.5;
+  const y = (event.clientY - box.top) / box.height - 0.5;
+  event.currentTarget.style.setProperty("--ry", `${x * 26}deg`);
+  event.currentTarget.style.setProperty("--rx", `${y * -18}deg`);
+}
+
+function resetScene(event: PointerEvent<HTMLElement>) {
+  event.currentTarget.style.removeProperty("--ry");
+  event.currentTarget.style.removeProperty("--rx");
+}
 
 export default function App() {
   const [file, setFile] = useState<File | null>(null);
@@ -65,22 +79,23 @@ export default function App() {
 
   return (
     <>
-      <nav>
-        <span className="brand">AI Resume Analyzer</span>
-        <a href={REPO}>View code on GitHub</a>
-      </nav>
+      <header onPointerMove={tiltScene} onPointerLeave={resetScene}>
+        <div className="hero">
+          <div>
+            <p className="brand">AI Resume Analyzer</p>
+            <h1>
+              See what your resume <mark>actually proves</mark>
+            </h1>
+            <p className="intro">
+              Add a resume and a job description. You get a match score, and the exact line behind
+              every skill it finds.
+            </p>
+          </div>
+          <Scene />
+        </div>
+      </header>
 
       <main>
-        <header>
-          <h1>
-            See what your resume <mark>actually proves</mark>
-          </h1>
-          <p>
-            Add a resume and a job description. You get a match score, and the exact line behind
-            every skill it finds.
-          </p>
-        </header>
-
         <form onSubmit={onSubmit}>
           <label
             className={`drop${dragging ? " dragging" : ""}${file ? " chosen" : ""}`}
